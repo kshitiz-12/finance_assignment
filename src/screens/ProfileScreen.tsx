@@ -43,8 +43,8 @@ export function ProfileScreen() {
   );
 
   const hue = profile?.avatarHue ?? 265;
-  const activeBg = mode === 'dark' ? '#F8FAFC' : '#FFFFFF';
-  const activeFg = '#0F172A';
+  const activeBg = mode === 'dark' ? '#F8FAFC' : 'rgba(8, 33, 87, 0.14)';
+  const activeFg = mode === 'dark' ? '#0F172A' : '#0F172A';
   const inactiveBg = 'transparent';
   const inactiveFg = colors.textMuted;
 
@@ -64,7 +64,7 @@ export function ProfileScreen() {
                 <Ionicons name="chevron-back" size={26} color={colors.text} />
               </AnimatedPressable>
             }
-            eyebrow="Account"
+            // eyebrow="Account"
             title="Profile"
             right={<ThemeToggle />}
           />
@@ -138,12 +138,12 @@ export function ProfileScreen() {
                 colors={colors}
                 onPress={() => navigation.navigate('EditProfile')}
               />
-              <MenuRow
+              {/* <MenuRow
                 icon="settings-outline"
                 label="Settings"
                 colors={colors}
                 onPress={() => {}}
-              />
+              /> */}
               <MenuRow
                 icon="log-out-outline"
                 label="Logout"
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   segLabel: { fontSize: 14, fontWeight: '700' },
   cardTitle: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 8 },
   big: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5 },
-  muted: { fontSize: 13, marginTop: 6 },
+  muted: { fontSize: 13, marginTop: 6, fontWeight: '800' },
   statLine: { height: 1, marginVertical: 14 },
   menuRow: {
     flexDirection: 'row',
