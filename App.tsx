@@ -4,6 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider } from './src/hooks/useTheme';
 import { TransactionsProvider } from './src/context/TransactionsContext';
 import { AuthProvider } from './src/context/AuthContext';
+import { CurrencyProvider } from './src/context/CurrencyContext';
+import { CategoriesProvider } from './src/context/CategoriesContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { useTheme } from './src/hooks/useTheme';
 
@@ -17,12 +19,16 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <AuthProvider>
-            <TransactionsProvider>
-              <AppNavigator />
-              <Status />
-            </TransactionsProvider>
-          </AuthProvider>
+          <CurrencyProvider>
+            <CategoriesProvider>
+              <AuthProvider>
+                <TransactionsProvider>
+                  <AppNavigator />
+                  <Status />
+                </TransactionsProvider>
+              </AuthProvider>
+            </CategoriesProvider>
+          </CurrencyProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

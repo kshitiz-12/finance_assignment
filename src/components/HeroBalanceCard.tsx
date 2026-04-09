@@ -6,7 +6,7 @@ import { GlassCard } from './GlassCard';
 import { Sparkline } from './Sparkline';
 import { useTheme } from '../hooks/useTheme';
 import { useCountUp } from '../hooks/useCountUp';
-import { formatCurrency } from '../utils/format';
+import { useCurrency } from '../context/CurrencyContext';
 import { GRADIENT_PRIMARY, RADIUS } from '../constants/theme';
 
 type Props = {
@@ -14,15 +14,26 @@ type Props = {
   income: number;
   expense: number;
   spark: number[];
-  weeklyChangePct: number;
+  /** `null` = not enough history to compare weeks */
+  weeklyChangePct: number | null;
+  hasTransactions: boolean;
 };
 
-export function HeroBalanceCard({ balance, income, expense, spark, weeklyChangePct }: Props) {
-  const { colors } = useTheme();
+export function HeroBalanceCard({
+  balance,
+  income,
+  expense,
+  spark,
+  weeklyChangePct,
+  hasTransactions,
+}: Props) {
+  const { colors, mode } = useTheme();
+  const { formatMoney } = useCurrency();
   const b = useCountUp(balance);
   const inc = useCountUp(income);
   const exp = useCountUp(expense);
-  const positive = weeklyChangePct >= 0;
+  const showTrend = hasTransactions && weeklyChangePct !== null;
+  const positive = (weeklyChangePct ?? 0) >= 0;
 
   return (
     <GlassCard style={styles.card} intensity={34} padding={0}>
@@ -31,41 +42,62 @@ export function HeroBalanceCard({ balance, income, expense, spark, weeklyChangeP
         <View style={styles.topRow}>
           <View style={styles.topLeft}>
             <Text style={[styles.label, { color: colors.textSubtle }]}>Total balance</Text>
-            <Text style={[styles.balance, { color: colors.text }]}>{formatCurrency(b)}</Text>
+            <Text style={[styles.balance, { color: colors.text }]}>{formatMoney(b)}</Text>
           </View>
-          <LinearGradient
-            colors={[...GRADIENT_PRIMARY]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.badge}
-          >
-            <Ionicons
-              name={positive ? 'trending-up' : 'trending-down'}
-              size={15}
-              color="#fff"
-              style={{ marginRight: 5 }}
-            />
-            <Text style={styles.badgeText}>
-              {positive ? '+' : ''}
-              {weeklyChangePct.toFixed(1)}%
-            </Text>
-          </LinearGradient>
+          {showTrend ? (
+            <LinearGradient
+              colors={[...GRADIENT_PRIMARY]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.badge}
+            >
+              <Ionicons
+                name={positive ? 'trending-up' : 'trending-down'}
+                size={15}
+                color="#fff"
+                style={{ marginRight: 5 }}
+              />
+              <Text style={styles.badgeText}>
+                {positive ? '+' : ''}
+                {(weeklyChangePct as number).toFixed(1)}%
+              </Text>
+            </LinearGradient>
+          ) : null}
         </View>
-        <Text style={[styles.sub, { color: colors.textMuted }]}>vs last week</Text>
+        {showTrend ? (
+          <Text style={[styles.sub, { color: colors.textMuted }]}>vs last week</Text>
+        ) : hasTransactions ? (
+          <Text style={[styles.sub, { color: colors.textMuted }]}>Keep logging — weekly trend needs a prior week</Text>
+        ) : (
+          <Text style={[styles.sub, { color: colors.textMuted }]}>Add transactions to see balance history</Text>
+        )}
 
-        <View style={styles.sparkRow}>
-          <Sparkline values={spark.length ? spark : [balance, balance * 0.98, balance * 1.01]} />
-        </View>
+        {hasTransactions && spark.length >= 2 ? (
+          <View style={styles.sparkBlock}>
+            <Text style={[styles.sparkLabel, { color: colors.textSubtle }]}>Balance trend · last 7 days</Text>
+            <View
+              style={[
+                styles.sparkShell,
+                {
+                  borderColor: colors.cardBorder,
+                  backgroundColor: mode === 'dark' ? 'rgba(15,23,42,0.35)' : 'rgba(241,245,249,0.9)',
+                },
+              ]}
+            >
+              <Sparkline values={spark} />
+            </View>
+          </View>
+        ) : null}
 
         <View style={[styles.stats, { borderTopColor: colors.cardBorder }]}>
           <View style={styles.statCol}>
             <Text style={[styles.statLabel, { color: colors.textSubtle }]}>Income</Text>
-            <Text style={[styles.statVal, { color: colors.success }]}>+{formatCurrency(inc)}</Text>
+            <Text style={[styles.statVal, { color: colors.success }]}>+{formatMoney(inc)}</Text>
           </View>
           <View style={[styles.divider, { backgroundColor: colors.cardBorder }]} />
           <View style={styles.statCol}>
             <Text style={[styles.statLabel, { color: colors.textSubtle }]}>Expenses</Text>
-            <Text style={[styles.statVal, { color: colors.danger }]}>−{formatCurrency(exp)}</Text>
+            <Text style={[styles.statVal, { color: colors.danger }]}>−{formatMoney(exp)}</Text>
           </View>
         </View>
       </View>
@@ -99,7 +131,21 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '500', letterSpacing: 0.2, marginBottom: 6 },
   balance: { fontSize: 32, fontWeight: '700', letterSpacing: -0.8 },
   sub: { fontSize: 12, marginTop: 4, marginBottom: 10, fontWeight: '500' },
-  sparkRow: { marginVertical: 2 },
+  sparkBlock: { marginTop: 4, marginBottom: 2 },
+  sparkLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    marginBottom: 8,
+  },
+  sparkShell: {
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    overflow: 'hidden',
+  },
   stats: {
     flexDirection: 'row',
     marginTop: 14,

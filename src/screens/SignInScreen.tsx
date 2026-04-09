@@ -137,7 +137,7 @@ export function SignInScreen() {
             </AuthCard>
 
             <View style={styles.footer}>
-              <Text style={[styles.footerTxt, { color: colors.textMuted }]}>New to Finance Tracker?</Text>
+              <Text style={[styles.footerTxt, { color: colors.textMuted }]}>New to Financy?</Text>
               <AnimatedPressable onPress={() => navigation.navigate('SignUp')} hitSlop={12}>
                 <Text style={[styles.link, { color: LINK }]}>Create an account</Text>
               </AnimatedPressable>

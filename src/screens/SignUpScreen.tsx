@@ -23,6 +23,8 @@ import { useKeyboardInset } from '../hooks/useKeyboardInset';
 import { useAuth } from '../context/AuthContext';
 import { AuthStackParamList } from '../navigation/types';
 import { saveProfile } from '../utils/storage';
+import { useTransactions } from '../context/TransactionsContext';
+import { useCategories } from '../context/CategoriesContext';
 import { isValidEmail, validatePassword } from '../utils/authValidation';
 
 const LINK = '#60A5FA';
@@ -34,6 +36,8 @@ export function SignUpScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation<Nav>();
   const { signUp } = useAuth();
+  const { clearAllTransactions } = useTransactions();
+  const { clearAllCustomCategories } = useCategories();
   const keyboardInset = useKeyboardInset();
 
   const emailRef = useRef<TextInput>(null);
@@ -70,10 +74,13 @@ export function SignUpScreen() {
     setSubmitting(true);
     try {
       await signUp(name.trim(), email.trim(), password);
+      await clearAllTransactions();
+      await clearAllCustomCategories();
       await saveProfile({
-        name: name.trim() || 'Alex yu',
-        email: email.trim().toLowerCase() || 'user@financetracker.app',
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
         avatarHue: 265,
+        photoUri: null,
       });
     } finally {
       setSubmitting(false);

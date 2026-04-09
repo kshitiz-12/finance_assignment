@@ -1,14 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MonthlySummary, Transaction, UserProfile } from '../types';
+import { CustomCategory, MonthlySummary, Transaction, UserProfile } from '../types';
+import { DEFAULT_CURRENCY_CODE } from '../constants/currencies';
 
 const KEYS = {
   transactions: '@finance/transactions',
   monthly: '@finance/monthly_summary',
   profile: '@finance/profile',
   theme: '@finance/theme',
-  seeded: '@finance/seeded',
   session: '@finance/session',
+  currency: '@finance/currency',
+  customCategories: '@finance/custom_categories',
 } as const;
+
+const EMPTY_PROFILE: UserProfile = {
+  name: '',
+  email: '',
+  avatarHue: 265,
+  photoUri: null,
+};
 
 export type SessionPayload = {
   isSignedIn: boolean;
@@ -34,45 +43,6 @@ export async function clearSession(): Promise<void> {
   await AsyncStorage.removeItem(KEYS.session);
 }
 
-const DEMO_TRANSACTIONS: Transaction[] = [
-  {
-    id: 'demo-1',
-    amount: 3200,
-    type: 'income',
-    categoryId: 'salary',
-    categoryName: 'Salary',
-    categoryIcon: 'wallet',
-    categoryColor: '#6C63FF',
-    date: new Date(Date.now() - 86400000 * 2).toISOString(),
-    note: 'Payroll',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'demo-2',
-    amount: 84.5,
-    type: 'expense',
-    categoryId: 'food',
-    categoryName: 'Food',
-    categoryIcon: 'restaurant',
-    categoryColor: '#FF6B9D',
-    date: new Date(Date.now() - 86400000).toISOString(),
-    note: 'Groceries',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'demo-3',
-    amount: 42,
-    type: 'expense',
-    categoryId: 'transport',
-    categoryName: 'Transport',
-    categoryIcon: 'car-sport',
-    categoryColor: '#00C9FF',
-    date: new Date().toISOString(),
-    note: 'Ride share',
-    createdAt: new Date().toISOString(),
-  },
-];
-
 function recomputeMonthly(transactions: Transaction[]): MonthlySummary[] {
   const map = new Map<string, { income: number; expense: number }>();
   for (const t of transactions) {
@@ -92,16 +62,7 @@ function recomputeMonthly(transactions: Transaction[]): MonthlySummary[] {
 
 export async function loadTransactions(): Promise<Transaction[]> {
   const raw = await AsyncStorage.getItem(KEYS.transactions);
-  if (!raw) {
-    const seeded = await AsyncStorage.getItem(KEYS.seeded);
-    if (!seeded) {
-      await AsyncStorage.setItem(KEYS.seeded, '1');
-      await saveTransactions(DEMO_TRANSACTIONS);
-      await saveMonthlySummary(recomputeMonthly(DEMO_TRANSACTIONS));
-      return DEMO_TRANSACTIONS;
-    }
-    return [];
-  }
+  if (!raw) return [];
   try {
     return JSON.parse(raw) as Transaction[];
   } catch {
@@ -112,6 +73,11 @@ export async function loadTransactions(): Promise<Transaction[]> {
 export async function saveTransactions(list: Transaction[]): Promise<void> {
   await AsyncStorage.setItem(KEYS.transactions, JSON.stringify(list));
   await saveMonthlySummary(recomputeMonthly(list));
+}
+
+/** Clears saved transactions and monthly rollups (e.g. new account or reset). */
+export async function clearTransactionsStorage(): Promise<void> {
+  await AsyncStorage.multiRemove([KEYS.transactions, KEYS.monthly]);
 }
 
 export async function loadMonthlySummary(): Promise<MonthlySummary[]> {
@@ -131,17 +97,51 @@ async function saveMonthlySummary(list: MonthlySummary[]): Promise<void> {
 export async function loadProfile(): Promise<UserProfile> {
   const raw = await AsyncStorage.getItem(KEYS.profile);
   if (!raw) {
-    return { name: 'Alex Morgan', email: 'alex@nova.finance', avatarHue: 265 };
+    return { ...EMPTY_PROFILE };
   }
   try {
-    return JSON.parse(raw) as UserProfile;
+    const p = JSON.parse(raw) as UserProfile;
+    return {
+      ...EMPTY_PROFILE,
+      ...p,
+      photoUri: p.photoUri ?? null,
+    };
   } catch {
-    return { name: 'Alex Morgan', email: 'alex@nova.finance', avatarHue: 265 };
+    return { ...EMPTY_PROFILE };
   }
 }
 
 export async function saveProfile(p: UserProfile): Promise<void> {
   await AsyncStorage.setItem(KEYS.profile, JSON.stringify(p));
+}
+
+export async function loadCurrencyCode(): Promise<string> {
+  const raw = await AsyncStorage.getItem(KEYS.currency);
+  if (raw && /^[A-Z]{3}$/.test(raw)) return raw;
+  return DEFAULT_CURRENCY_CODE;
+}
+
+export async function saveCurrencyCode(code: string): Promise<void> {
+  await AsyncStorage.setItem(KEYS.currency, code);
+}
+
+export async function loadCustomCategories(): Promise<CustomCategory[]> {
+  const raw = await AsyncStorage.getItem(KEYS.customCategories);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as CustomCategory[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveCustomCategories(list: CustomCategory[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.customCategories, JSON.stringify(list));
+}
+
+export async function clearCustomCategoriesStorage(): Promise<void> {
+  await AsyncStorage.removeItem(KEYS.customCategories);
 }
 
 export async function loadThemeMode(): Promise<'dark' | 'light'> {

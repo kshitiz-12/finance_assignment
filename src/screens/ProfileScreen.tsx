@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, Image } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -17,7 +17,7 @@ import { useTransactions } from '../context/TransactionsContext';
 import { useAuth } from '../context/AuthContext';
 import { loadProfile } from '../utils/storage';
 import { UserProfile } from '../types';
-import { formatCurrency } from '../utils/format';
+import { useCurrency } from '../context/CurrencyContext';
 import { RADIUS } from '../constants/theme';
 import type { MainAppStackParamList } from '../navigation/types';
 
@@ -29,6 +29,7 @@ export function ProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<MainAppStackParamList>>();
   const { totals } = useTransactions();
   const { signOut } = useAuth();
+  const { formatMoney } = useCurrency();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [tab, setTab] = useState<TabKey>('wallet');
 
@@ -43,6 +44,16 @@ export function ProfileScreen() {
   );
 
   const hue = profile?.avatarHue ?? 265;
+  const displayName = profile?.name?.trim() ? profile.name : 'Your name';
+  const displayEmail = profile?.email?.trim() ? profile.email : 'No email set';
+  const initials = profile?.name?.trim()
+    ? profile.name
+        .split(/\s+/)
+        .map((s) => s[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : '?';
   const activeBg = mode === 'dark' ? '#F8FAFC' : 'rgba(8, 33, 87, 0.14)';
   const activeFg = mode === 'dark' ? '#0F172A' : '#0F172A';
   const inactiveBg = 'transparent';
@@ -73,22 +84,19 @@ export function ProfileScreen() {
         <Animated.View entering={FadeInDown.delay(60).springify()} style={{ marginTop: 18 }}>
           <GlassCard intensity={40}>
             <View style={styles.row}>
-              <LinearGradient
-                colors={[`hsl(${hue},85%,55%)`, `hsl(${(hue + 40) % 360},85%,45%)`]}
-                style={styles.avatar}
-              >
-                <Text style={styles.avatarTxt}>
-                  {(profile?.name ?? 'A')
-                    .split(' ')
-                    .map((s) => s[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </Text>
-              </LinearGradient>
+              {profile?.photoUri ? (
+                <Image source={{ uri: profile.photoUri }} style={styles.avatarImg} />
+              ) : (
+                <LinearGradient
+                  colors={[`hsl(${hue},85%,55%)`, `hsl(${(hue + 40) % 360},85%,45%)`]}
+                  style={styles.avatar}
+                >
+                  <Text style={styles.avatarTxt}>{initials}</Text>
+                </LinearGradient>
+              )}
               <View style={{ flex: 1 }}>
-                <Text style={[styles.name, { color: colors.text }]}>{profile?.name ?? 'Alex yu'}</Text>
-                <Text style={[styles.email, { color: colors.textMuted }]}>{profile?.email ?? 'alex@email.com'}</Text>
+                <Text style={[styles.name, { color: colors.text }]}>{displayName}</Text>
+                <Text style={[styles.email, { color: colors.textMuted }]}>{displayEmail}</Text>
               </View>
             </View>
           </GlassCard>
@@ -121,11 +129,11 @@ export function ProfileScreen() {
           <Animated.View entering={FadeInDown.delay(40).springify()} style={{ marginTop: 14 }}>
             <GlassCard intensity={36}>
               <Text style={[styles.cardTitle, { color: colors.textSubtle }]}>Spending summary</Text>
-              <Text style={[styles.big, { color: colors.danger }]}>{formatCurrency(totals.expense)}</Text>
+              <Text style={[styles.big, { color: colors.danger }]}>{formatMoney(totals.expense)}</Text>
               <Text style={[styles.muted, { color: colors.textSubtle }]}>Total recorded expenses</Text>
               <View style={[styles.statLine, { backgroundColor: colors.cardBorder }]} />
               <Text style={[styles.muted, { color: colors.textMuted }]}>
-                Balance {formatCurrency(totals.balance)}
+                Balance {formatMoney(totals.balance)}
               </Text>
             </GlassCard>
           </Animated.View>
@@ -137,6 +145,12 @@ export function ProfileScreen() {
                 label="Edit Profile"
                 colors={colors}
                 onPress={() => navigation.navigate('EditProfile')}
+              />
+              <MenuRow
+                icon="grid-outline"
+                label="Categories"
+                colors={colors}
+                onPress={() => navigation.navigate('ManageCategories')}
               />
               {/* <MenuRow
                 icon="settings-outline"
@@ -190,6 +204,12 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 14,
+  },
+  avatarImg: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
     marginRight: 14,
   },
   avatarTxt: { color: '#fff', fontSize: 22, fontWeight: '800' },

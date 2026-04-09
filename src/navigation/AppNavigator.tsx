@@ -10,6 +10,7 @@ import { ProfileScreen } from '../screens/ProfileScreen';
 import { AddPlaceholderScreen } from '../screens/AddPlaceholderScreen';
 import { AddTransactionScreen } from '../screens/AddTransactionScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
+import { ManageCategoriesScreen } from '../screens/ManageCategoriesScreen';
 import { SignInScreen } from '../screens/SignInScreen';
 import { SignUpScreen } from '../screens/SignUpScreen';
 import { PremiumTabBar } from '../components/PremiumTabBar';
@@ -74,6 +75,7 @@ function SignedInNavigator() {
         }}
       />
       <AppStack.Screen name="EditProfile" component={EditProfileScreen} />
+      <AppStack.Screen name="ManageCategories" component={ManageCategoriesScreen} />
       <AppStack.Screen
         name="EditTransaction"
         component={AddTransactionScreen}

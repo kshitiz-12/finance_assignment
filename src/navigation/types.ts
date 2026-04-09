@@ -16,5 +16,6 @@ export type MainAppStackParamList = {
   Profile: undefined;
   AddModal: undefined;
   EditProfile: undefined;
+  ManageCategories: undefined;
   EditTransaction: { id: string };
 };

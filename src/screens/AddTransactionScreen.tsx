@@ -19,15 +19,18 @@ import { GlassCard } from '../components/GlassCard';
 import { GradientButton } from '../components/GradientButton';
 import { AnimatedPressable } from '../components/AnimatedPressable';
 import { useTheme } from '../hooks/useTheme';
+import { useCurrency } from '../context/CurrencyContext';
 import { useTransactions } from '../context/TransactionsContext';
-import { DEFAULT_CATEGORIES } from '../constants/categories';
+import { useCategories } from '../context/CategoriesContext';
 import { Transaction, TransactionType } from '../types';
 export function AddTransactionScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { symbol } = useCurrency();
   const navigation = useNavigation();
   const route = useRoute();
   const { add, update, list } = useTransactions();
+  const { categoriesForType, resolveById } = useCategories();
 
   const editId =
     route.params && typeof route.params === 'object' && 'id' in route.params
@@ -42,6 +45,7 @@ export function AddTransactionScreen() {
   const [note, setNote] = useState('');
   const [showDate, setShowDate] = useState(false);
   const [amtFocus, setAmtFocus] = useState(false);
+  const [amountError, setAmountError] = useState<string | null>(null);
 
   useEffect(() => {
     if (existing) {
@@ -53,12 +57,7 @@ export function AddTransactionScreen() {
     }
   }, [existing]);
 
-  const categories = useMemo(() => {
-    if (type === 'income') {
-      return DEFAULT_CATEGORIES.filter((c) => ['salary', 'investment', 'other'].includes(c.id));
-    }
-    return DEFAULT_CATEGORIES.filter((c) => !['salary', 'investment'].includes(c.id));
-  }, [type]);
+  const categories = useMemo(() => categoriesForType(type), [type, categoriesForType]);
 
   useEffect(() => {
     if (!categories.some((c) => c.id === categoryId) && categories[0]) {
@@ -67,9 +66,18 @@ export function AddTransactionScreen() {
   }, [categories, categoryId]);
 
   const submit = async () => {
-    const n = parseFloat(amount.replace(/,/g, ''));
-    if (!n || n <= 0) return;
-    const cat = DEFAULT_CATEGORIES.find((c) => c.id === categoryId) ?? DEFAULT_CATEGORIES[0];
+    const raw = amount.replace(/,/g, '').trim();
+    const n = Number.parseFloat(raw);
+    if (raw === '' || Number.isNaN(n) || n <= 0) {
+      setAmountError('Enter a valid amount greater than zero');
+      return;
+    }
+    setAmountError(null);
+    const cat = resolveById(categoryId) ?? categories[0];
+    if (!cat) {
+      setAmountError('Pick a category');
+      return;
+    }
     const payload: Transaction = {
       id: existing?.id ?? `tx-${Date.now()}`,
       amount: n,
@@ -113,17 +121,25 @@ export function AddTransactionScreen() {
             <Text style={[styles.floating, { color: amtFocus || amount ? colors.textMuted : colors.textSubtle }]}>
               Amount
             </Text>
-            <TextInput
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={colors.textSubtle}
-              onFocus={() => setAmtFocus(true)}
-              onBlur={() => setAmtFocus(false)}
-              style={[styles.amountInput, { color: colors.text }]}
-            />
-            <Text style={[styles.currency, { color: colors.textSubtle }]}>$</Text>
+            <View style={styles.amountRow}>
+              <Text style={[styles.currencyPrefix, { color: colors.textSubtle }]}>{symbol}</Text>
+              <TextInput
+                value={amount}
+                onChangeText={(v) => {
+                  setAmount(v);
+                  if (amountError) setAmountError(null);
+                }}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+                placeholderTextColor={colors.textSubtle}
+                onFocus={() => setAmtFocus(true)}
+                onBlur={() => setAmtFocus(false)}
+                style={[styles.amountInput, { color: colors.text }]}
+              />
+            </View>
+            {amountError ? (
+              <Text style={[styles.fieldErr, { color: colors.danger }]}>{amountError}</Text>
+            ) : null}
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.typeRow}>
@@ -238,16 +254,32 @@ const styles = StyleSheet.create({
   },
   backHit: { padding: 8 },
   title: { fontSize: 18, fontWeight: '700' },
-  amountBlock: { alignItems: 'center', marginVertical: 16, position: 'relative' },
+  amountBlock: { marginVertical: 16, alignSelf: 'stretch', alignItems: 'center' },
   floating: { fontSize: 13, marginBottom: 6, alignSelf: 'center' },
+  amountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    maxWidth: '100%',
+    paddingHorizontal: 12,
+  },
+  currencyPrefix: {
+    fontSize: 32,
+    fontWeight: '800',
+    marginRight: 4,
+    lineHeight: 56,
+  },
+  fieldErr: { fontSize: 13, fontWeight: '600', marginTop: 8, textAlign: 'center' },
   amountInput: {
     fontSize: 48,
     fontWeight: '800',
     letterSpacing: -1,
-    textAlign: 'center',
-    minWidth: 200,
+    textAlign: 'left',
+    minWidth: 120,
+    flexShrink: 1,
+    paddingVertical: 0,
   },
-  currency: { position: 'absolute', left: 24, top: 52, fontSize: 22, fontWeight: '600' },
   typeRow: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 8 },
   typeChip: {
     paddingHorizontal: 22,

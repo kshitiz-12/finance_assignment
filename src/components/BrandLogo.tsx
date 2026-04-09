@@ -32,7 +32,7 @@ export function BrandLogo({
         { width: logoSize, height: logoSize, borderRadius: r },
       ]}
       resizeMode="contain"
-      accessibilityLabel="Finance Tracker logo"
+      accessibilityLabel="Financy logo"
       accessibilityIgnoresInvertColors
     />
   );
@@ -46,7 +46,7 @@ export function BrandLogo({
       ]}
       numberOfLines={layout === 'row' ? 1 : 2}
     >
-      Finance Tracker
+      Financy
     </Text>
   ) : null;
 

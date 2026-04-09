@@ -11,17 +11,17 @@ import { GradientBackground } from '../components/GradientBackground';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { TAB_BAR_CONTENT_INSET } from '../constants/layout';
 import { HeroBalanceCard } from '../components/HeroBalanceCard';
-import { GlassCard } from '../components/GlassCard';
-import { DonutChart } from '../components/DonutChart';
+import { DayWiseObservation } from '../components/DayWiseObservation';
 import { TransactionRow } from '../components/TransactionRow';
 import { EmptyState } from '../components/EmptyState';
 import { AnimatedPressable } from '../components/AnimatedPressable';
 import { BrandLogo } from '../components/BrandLogo';
 import { useTheme } from '../hooks/useTheme';
 import { useTransactions } from '../context/TransactionsContext';
-import { formatCurrency } from '../utils/format';
 import { Transaction } from '../types';
-function weeklyChangePct(transactions: Transaction[]): number {
+/** Week-over-week net change %; `null` when there is no prior week to compare. */
+function weeklyChangePct(transactions: Transaction[]): number | null {
+  if (transactions.length === 0) return null;
   const now = Date.now();
   const week = 7 * 86400000;
   const thisStart = now - week;
@@ -35,7 +35,8 @@ function weeklyChangePct(transactions: Transaction[]): number {
       return x >= prevStart && x < thisStart;
     })
   );
-  if (prevNet === 0) return 2.5;
+  if (prevNet === 0 && thisNet === 0) return 0;
+  if (prevNet === 0) return null;
   return ((thisNet - prevNet) / Math.abs(prevNet)) * 100;
 }
 
@@ -63,9 +64,6 @@ function sparkSeries(transactions: Transaction[], balance: number): number[] {
     run += pts[i];
     out.push(run);
   }
-  if (out.every((v) => v === out[0])) {
-    return out.map((v, i) => v + Math.sin(i * 0.8) * (balance * 0.02));
-  }
   return out;
 }
 
@@ -78,16 +76,6 @@ export function HomeScreen() {
 
   const change = useMemo(() => weeklyChangePct(list), [list]);
   const spark = useMemo(() => sparkSeries(list, totals.balance), [list, totals.balance]);
-  const { income, expense } = useMemo(() => {
-    let inc = 0;
-    let exp = 0;
-    for (const t of list) {
-      if (t.type === 'income') inc += t.amount;
-      else exp += t.amount;
-    }
-    return { income: inc, expense: exp };
-  }, [list]);
-
   return (
     <GradientBackground>
       <ScrollView
@@ -120,30 +108,16 @@ export function HomeScreen() {
             expense={totals.expense}
             spark={spark}
             weeklyChangePct={change}
+            hasTransactions={list.length > 0}
           />
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(120).springify()} style={{ marginTop: 16 }}>
-          <GlassCard intensity={34} padding={18}>
-            <Text style={[styles.cardEyebrow, { color: colors.textSubtle }]}>Cash flow</Text>
-            <DonutChart income={income} expense={expense} />
-            <View style={styles.legend}>
-              <View style={[styles.pill, { backgroundColor: `${colors.success}12` }]}>
-                <View style={[styles.dot, { backgroundColor: colors.success }]} />
-                <Text style={[styles.pillTxt, { color: colors.textMuted }]}>Income</Text>
-                <Text style={[styles.pillAmt, { color: colors.text }]}>{formatCurrency(income)}</Text>
-              </View>
-              <View style={[styles.pill, { backgroundColor: `${colors.danger}10` }]}>
-                <View style={[styles.dot, { backgroundColor: colors.danger }]} />
-                <Text style={[styles.pillTxt, { color: colors.textMuted }]}>Expense</Text>
-                <Text style={[styles.pillAmt, { color: colors.text }]}>{formatCurrency(expense)}</Text>
-              </View>
-            </View>
-          </GlassCard>
+          <DayWiseObservation layout="bars" days={7} />
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(160).springify()}>
-          <Text style={[styles.section, { color: colors.textSubtle }]}>Your Expenses</Text>
+          <Text style={[styles.section, { color: colors.textSubtle }]}>Recent activity</Text>
           {list.length === 0 ? (
             <EmptyState />
           ) : (
@@ -171,32 +145,6 @@ const styles = StyleSheet.create({
   },
   topActions: { flexDirection: 'row', alignItems: 'center' },
   profileHit: { marginLeft: 4, padding: 4 },
-  cardEyebrow: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  legend: {
-    marginTop: 12,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    gap: 8,
-  },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  pillTxt: { fontSize: 12, fontWeight: '600' },
-  pillAmt: { fontSize: 13, fontWeight: '700', letterSpacing: -0.2 },
   section: {
     fontSize: 11,
     fontWeight: '600',

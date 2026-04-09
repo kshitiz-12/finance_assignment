@@ -11,7 +11,8 @@ import Animated, {
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Transaction } from '../types';
 import { useTheme } from '../hooks/useTheme';
-import { formatCurrency, formatShortDate } from '../utils/format';
+import { formatShortDate } from '../utils/format';
+import { useCurrency } from '../context/CurrencyContext';
 import { GlassCard } from './GlassCard';
 import { RADIUS } from '../constants/theme';
 
@@ -23,6 +24,7 @@ type Props = {
 
 export function TransactionRow({ item, onDelete, onEdit }: Props) {
   const { colors } = useTheme();
+  const { formatMoney } = useCurrency();
   const isExp = item.type === 'expense';
 
   const renderRight = useCallback(
@@ -64,7 +66,7 @@ export function TransactionRow({ item, onDelete, onEdit }: Props) {
             numberOfLines={1}
           >
             {isExp ? '−' : '+'}
-            {formatCurrency(item.amount)}
+            {formatMoney(item.amount)}
           </Text>
         </View>
       </GlassCard>

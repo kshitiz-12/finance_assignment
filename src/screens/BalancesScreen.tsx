@@ -9,16 +9,19 @@ import { ThemeToggle } from '../components/ThemeToggle';
 import { TAB_BAR_CONTENT_INSET } from '../constants/layout';
 import { GlassCard } from '../components/GlassCard';
 import { DonutChart } from '../components/DonutChart';
+import { DayWiseObservation } from '../components/DayWiseObservation';
+import { MonthlySummaryCard } from '../components/MonthlySummaryCard';
 import { TransactionRow } from '../components/TransactionRow';
 import { EmptyState } from '../components/EmptyState';
 import { AnimatedPressable } from '../components/AnimatedPressable';
 import { useTheme } from '../hooks/useTheme';
 import { useTransactions } from '../context/TransactionsContext';
-import { formatCurrency } from '../utils/format';
+import { useCurrency } from '../context/CurrencyContext';
 
 export function BalancesScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { formatMoney } = useCurrency();
   const navigation = useNavigation();
   const { list, remove } = useTransactions();
   const [filter, setFilter] = useState<'all' | 'expense' | 'income'>('all');
@@ -48,35 +51,43 @@ export function BalancesScreen() {
       >
         <Animated.View entering={FadeInDown.springify()}>
           <ScreenHeader
-            eyebrow="Dashboard"
-            title="Your Expenses"
-            subtitle="Income vs expenses and recent activity."
+            eyebrow="Insights"
+            title="Balances"
+            subtitle="Overall split, daily breakdown, and your full list — filter by type."
             right={<ThemeToggle />}
           />
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(80).springify()} style={{ marginTop: 18 }}>
+        <Animated.View entering={FadeInDown.delay(50).springify()} style={{ marginTop: 14 }}>
+          <MonthlySummaryCard />
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(80).springify()} style={{ marginTop: 14 }}>
           <GlassCard intensity={36}>
-            <Text style={[styles.cardTitle, { color: colors.textSubtle }]}>Split</Text>
+            <Text style={[styles.cardTitle, { color: colors.textSubtle }]}>All-time split</Text>
             <DonutChart income={income} expense={expense} />
             <View style={styles.legend}>
               <View style={[styles.pill, { backgroundColor: `${colors.success}12` }]}>
                 <View style={[styles.dot, { backgroundColor: colors.success }]} />
                 <Text style={[styles.pillTxt, { color: colors.textMuted }]}>Income</Text>
-                <Text style={[styles.pillAmt, { color: colors.text }]}>{formatCurrency(income)}</Text>
+                <Text style={[styles.pillAmt, { color: colors.text }]}>{formatMoney(income)}</Text>
               </View>
               <View style={[styles.pill, { backgroundColor: `${colors.danger}10` }]}>
                 <View style={[styles.dot, { backgroundColor: colors.danger }]} />
                 <Text style={[styles.pillTxt, { color: colors.textMuted }]}>Expense</Text>
-                <Text style={[styles.pillAmt, { color: colors.text }]}>{formatCurrency(expense)}</Text>
+                <Text style={[styles.pillAmt, { color: colors.text }]}>{formatMoney(expense)}</Text>
               </View>
             </View>
           </GlassCard>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(120).springify()} style={{ marginTop: 16 }}>
+        <Animated.View entering={FadeInDown.delay(100).springify()} style={{ marginTop: 14 }}>
+          <DayWiseObservation layout="table" days={7} />
+        </Animated.View>
+
+        <Animated.View entering={FadeInDown.delay(140).springify()} style={{ marginTop: 16 }}>
           <View style={styles.filterRow}>
-            <Text style={[styles.section, { color: colors.textSubtle }]}>Activity</Text>
+            <Text style={[styles.section, { color: colors.textSubtle }]}>All transactions</Text>
             <View style={[styles.seg, { borderColor: colors.cardBorder }]}>
               {(['all', 'expense', 'income'] as const).map((k) => (
                 <AnimatedPressable

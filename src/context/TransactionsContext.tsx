@@ -1,10 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Transaction } from '../types';
-import { loadTransactions, saveTransactions } from '../utils/storage';
+import { clearTransactionsStorage, loadTransactions, saveTransactions } from '../utils/storage';
 
 type Ctx = {
   list: Transaction[];
   loading: boolean;
+  /** Clears all stored transactions  */
+  clearAllTransactions: () => Promise<void>;
   add: (t: Transaction) => Promise<void>;
   update: (id: string, patch: Partial<Transaction>) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -17,9 +19,12 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
   const [list, setList] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const sortTx = (t: Transaction[]) =>
+    t.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
   useEffect(() => {
     loadTransactions().then((t) => {
-      setList(t.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      setList(sortTx(t));
       setLoading(false);
     });
   }, []);
@@ -61,9 +66,14 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     return { income, expense, balance: income - expense };
   }, [list]);
 
+  const clearAllTransactions = useCallback(async () => {
+    await clearTransactionsStorage();
+    setList([]);
+  }, []);
+
   const value = useMemo(
-    () => ({ list, loading, add, update, remove, totals }),
-    [list, loading, add, update, remove, totals]
+    () => ({ list, loading, clearAllTransactions, add, update, remove, totals }),
+    [list, loading, clearAllTransactions, add, update, remove, totals]
   );
 
   return <TransactionsContext.Provider value={value}>{children}</TransactionsContext.Provider>;

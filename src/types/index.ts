@@ -20,6 +20,13 @@ export interface CategoryDef {
   color: string;
 }
 
+/** User-created category (stored separately from defaults). */
+export type CategoryScope = 'income' | 'expense' | 'both';
+
+export interface CustomCategory extends CategoryDef {
+  scope: CategoryScope;
+}
+
 export interface MonthlySummary {
   monthKey: string;
   income: number;
@@ -30,6 +37,8 @@ export interface UserProfile {
   name: string;
   email: string;
   avatarHue: number;
+  /** Local file URI from image picker (profile photo) */
+  photoUri?: string | null;
 }
 
 export type ThemeMode = 'dark' | 'light';
